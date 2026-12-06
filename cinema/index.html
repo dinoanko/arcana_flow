@@ -743,6 +743,10 @@
 .sw-btn.like { color: #34c759; border-color: rgba(52,199,89,0.45); }
 .sw-hint { margin-top: 10px; font-size: 11px; color: rgba(255,255,255,0.5); }
 
+
+.p-star-corner { position: absolute; top: 6px; right: 6px; z-index: 4; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28); background: rgba(0,0,0,0.62); color: rgba(255,255,255,0.85); font-size: 13px; display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(6px); padding: 0; line-height: 1; }
+.p-star-corner.done { color: #ffd60a; border-color: #ffd60a; background: rgba(0,0,0,0.82); }
+
 </style>
 </head>
 <body>
@@ -1247,12 +1251,13 @@ function render() {
           <div class="p-thumb-wrap" style="cursor:pointer" onclick="openModal('${item.id}')">
             ${item.poster ? `<img class="p-thumb" src="${item.poster}" alt="${safeTitle}" onerror="imgFallback(this, '${safeTitle}')">` : `<div class="p-ph">${item.title}</div>`}
             ${item.rating ? `<span class="p-score">★${item.rating}</span>` : ''}
+            <button type="button" class="p-star-corner ${isStar(item.id) ? 'done' : ''}" onclick="event.stopPropagation(); toggleStar('${item.id}')" title="최우선 별표">${isStar(item.id) ? '★' : '☆'}</button>
             ${typeof item.watcha_pred === 'number' ? `<span class="p-pred">★${item.watcha_pred.toFixed(1)} · ${Math.round(calcCompositeScore(item, _passProf))}점</span>` : `<span class="p-pred">${Math.round(calcCompositeScore(item, _passProf))}점</span>`}
           </div>
           <div class="p-title" style="cursor:pointer" onclick="openModal('${item.id}')">${item.title}</div>
           <div class="p-foot">
             <span class="p-year">${item.year || (item.kind === 'series' ? 'SERIES' : 'FILM')}</span>
-            <div style="display:flex;gap:3px"><button class="p-chk ${isStar(item.id) ? 'done' : ''}" style="${isStar(item.id) ? 'color:#ffd60a;border-color:#ffd60a' : ''}" onclick="toggleStar('${item.id}')">${isStar(item.id) ? '★' : '☆'}</button><button class="p-chk ${watched ? 'done' : ''}" onclick="toggleWatched('${item.id}')">${watched ? '✓' : '봤음'}</button><button class="p-pass ${isPassed(item.id) ? 'done' : ''}" onclick="togglePass('${item.id}')">${isPassed(item.id) ? '복구' : '✕'}</button></div>
+            <div style="display:flex;gap:3px"><button class="p-chk ${watched ? 'done' : ''}" onclick="toggleWatched('${item.id}')">${watched ? '✓' : '봤음'}</button><button class="p-pass ${isPassed(item.id) ? 'done' : ''}" onclick="togglePass('${item.id}')">${isPassed(item.id) ? '복구' : '✕'}</button></div>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px;width:100%"><select class="p-rate ${getRating(item.id) ? 'rated' : ''}" style="margin-top:0!important" onchange="setRating('${item.id}', this.value)">${rateOptions(getRating(item.id))}</select><a class="p-go" href="${item.url}" target="_blank" rel="noopener">▶ 보기</a></div>
         </article>
