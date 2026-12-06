@@ -1099,17 +1099,20 @@ function buildPassPenaltyProfile() {
 
 function calcCompositeScore(it, prof) {
   const pred = typeof it.watcha_pred === 'number' ? it.watcha_pred : null;
+  const r = parseFloat(it.rating || '0') || 0;
   const yr = parseInt(it.year || '0', 10) || 0;
   const baseScore = typeof it.score === 'number' ? it.score : 65;
 
-  // 1) Watcha prediction (65%, no tvwiki rating influence)
-  const wPart = pred !== null ? (pred / 5.0) * 65 : 18;
+  // 1) Watcha prediction (55%)
+  const wPart = pred !== null ? (pred / 5.0) * 55 : 15;
   // 2) Taste / Distributor / Prestige (20%)
   const tPart = Math.min(20, (baseScore / 100) * 20);
   // 3) Recency (15%)
   const yPart = yr >= 2025 ? 15 : yr >= 2023 ? 12 : yr >= 2020 ? 8 : yr >= 2015 ? 4 : 2;
+  // 4) Tvwiki rating (10%)
+  const rPart = r > 0 ? Math.min(10, r) : 0;
 
-  // 4) Exclusion penalties (Korean commercial drama + dynamic pass profile)
+  // 5) Exclusion penalties
   let penalty = 0;
   const c = (it.country || '');
   const isKor = c.includes('한국') || c.includes('대한민국');
@@ -1122,7 +1125,7 @@ function calcCompositeScore(it, prof) {
     if (cHits >= 3) penalty += Math.min(8, cHits);
     if (compHits >= 2) penalty += Math.min(8, compHits * 2);
   }
-  return Math.max(0, Math.round((wPart + tPart + yPart - penalty) * 10) / 10);
+  return Math.max(0, Math.round((wPart + tPart + yPart + rPart - penalty) * 10) / 10);
 }
 
 function sortList(list) {
