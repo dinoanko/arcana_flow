@@ -761,6 +761,7 @@
   <div class="controls">
     <div class="tabs">
       <button class="tab active" data-tab="all">🌐 전체 (<span id="cntAll">0</span>)</button>
+      <button class="tab" data-tab="star">⭐ 최우선 (<span id="cntStar">0</span>)</button>
       <button class="tab" data-tab="curated">🔥 맞춤 선별 (<span id="cntCurated">0</span>)</button>
       <button class="tab" data-tab="wishlist">📌 보고싶어요 (<span id="cntWish">0</span>)</button>
       <button class="tab" data-tab="saved">♥ 저장됨 (<span id="cntSaved">0</span>)</button>
@@ -984,6 +985,17 @@ let swipeHistory = [];
 
 function isSaved(id) { return localStorage.getItem('saved_' + id) === '1'; }
 function isHold(id) { return localStorage.getItem('hold_' + id) === '1'; }
+function isStar(id) { return localStorage.getItem('star_' + id) === '1'; }
+function toggleStar(id) {
+  if (isStar(id)) {
+    localStorage.removeItem('star_' + id);
+    showToast('⭐ 최우선 해제', 1100);
+  } else {
+    localStorage.setItem('star_' + id, '1');
+    showToast('⭐ 최우선 등록!', 1200);
+  }
+  render();
+}
 
 function swipeAction(id, action) {
   swipeHistory.push({
@@ -1134,6 +1146,7 @@ function render() {
   const curatedPool = DATA.curated.filter(x => !isWatched(x.id) && !isPassed(x.id));
   const wishPool = DATA.wishlist.filter(x => !isWatched(x.id) && !isPassed(x.id));
   const savedPool = ALL_ITEMS.filter(x => isSaved(x.id) && !isPassed(x.id));
+  const starPool = ALL_ITEMS.filter(x => isStar(x.id) && !isPassed(x.id));
   const holdPool = ALL_ITEMS.filter(x => isHold(x.id) && !isPassed(x.id));
   const watchedPool = ALL_ITEMS.filter(x => isWatched(x.id) && !isPassed(x.id));
   const passedPool = ALL_ITEMS.filter(x => isPassed(x.id));
@@ -1143,6 +1156,7 @@ function render() {
   document.getElementById('cntCurated').textContent = curatedPool.length;
   document.getElementById('cntWish').textContent = wishPool.length;
   document.getElementById('cntSaved').textContent = savedPool.length;
+  document.getElementById('cntStar').textContent = starPool.length;
   document.getElementById('cntHold').textContent = holdPool.length;
   document.getElementById('cntWatched').textContent = watchedPool.length;
   const pendingCnt = ALL_ITEMS.filter(x => {
@@ -1155,6 +1169,7 @@ function render() {
   let pool = currentTab === 'all' ? allActivePool
            : currentTab === 'curated' ? curatedPool
            : currentTab === 'wishlist' ? wishPool
+           : currentTab === 'star' ? starPool
            : currentTab === 'saved' ? savedPool
            : currentTab === 'hold' ? holdPool
            : currentTab === 'watched' ? watchedPool
@@ -1213,6 +1228,7 @@ function render() {
           <button class="sw-btn nope" onclick="swipeAction('${cur.id}', 'nope')" title="싫음">✕</button>
           <button class="sw-btn hold" onclick="swipeAction('${cur.id}', 'hold')" title="보류">⏸</button>
           <button class="sw-btn like" onclick="swipeAction('${cur.id}', 'like')" title="저장">♥</button>
+          <button class="sw-btn sm" style="${isStar(cur.id) ? 'color:#ffd60a;border-color:#ffd60a' : ''}" onclick="toggleStar('${cur.id}')" title="최우선 별표">${isStar(cur.id) ? '★' : '☆'}</button>
         </div>
         <div class="sw-hint">← 왼쪽: 싫음 · ↑ 위: 보류 · → 오른쪽: 저장 · 제목 탭: 상세</div>
       </div>
@@ -1236,7 +1252,7 @@ function render() {
           <div class="p-title" style="cursor:pointer" onclick="openModal('${item.id}')">${item.title}</div>
           <div class="p-foot">
             <span class="p-year">${item.year || (item.kind === 'series' ? 'SERIES' : 'FILM')}</span>
-            <div style="display:flex;gap:3px"><button class="p-chk ${watched ? 'done' : ''}" onclick="toggleWatched('${item.id}')">${watched ? '✓' : '봤음'}</button><button class="p-pass ${isPassed(item.id) ? 'done' : ''}" onclick="togglePass('${item.id}')">${isPassed(item.id) ? '복구' : '✕'}</button></div>
+            <div style="display:flex;gap:3px"><button class="p-chk ${isStar(item.id) ? 'done' : ''}" style="${isStar(item.id) ? 'color:#ffd60a;border-color:#ffd60a' : ''}" onclick="toggleStar('${item.id}')">${isStar(item.id) ? '★' : '☆'}</button><button class="p-chk ${watched ? 'done' : ''}" onclick="toggleWatched('${item.id}')">${watched ? '✓' : '봤음'}</button><button class="p-pass ${isPassed(item.id) ? 'done' : ''}" onclick="togglePass('${item.id}')">${isPassed(item.id) ? '복구' : '✕'}</button></div>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px;width:100%"><select class="p-rate ${getRating(item.id) ? 'rated' : ''}" style="margin-top:0!important" onchange="setRating('${item.id}', this.value)">${rateOptions(getRating(item.id))}</select><a class="p-go" href="${item.url}" target="_blank" rel="noopener">▶ 보기</a></div>
         </article>
@@ -1418,6 +1434,7 @@ function openModal(id) {
     </div>
     <div class="card-actions" style="padding-top:4px;flex-wrap:wrap">
       <select class="rate-sel ${getRating(id) ? 'rated' : ''}" onchange="setRating('${id}', this.value); openModal('${id}')">${rateOptions(getRating(id))}</select>
+      <button class="btn-watch ${isStar(id) ? 'done' : ''}" style="${isStar(id) ? 'color:#ffd60a;border-color:#ffd60a' : ''}" onclick="toggleStar('${id}'); openModal('${id}')">${isStar(id) ? '★ 최우선' : '☆ 최우선'}</button>
       <button class="btn-watch ${watched ? 'done' : ''}" onclick="toggleWatched('${id}'); openModal('${id}')">${watched ? '✓ 봤음' : '봤음'}</button>
       <button class="btn-pass ${passed ? 'done' : ''}" onclick="togglePass('${id}'); closeModal()">${passed ? '복구' : '패스'}</button>
       <a class="btn-go" href="${item.url}" target="_blank" rel="noopener">▶ 보러가기</a>
