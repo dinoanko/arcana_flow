@@ -763,6 +763,8 @@
       <button class="tab active" data-tab="all">🌐 전체 (<span id="cntAll">0</span>)</button>
       <button class="tab" data-tab="curated">🔥 맞춤 선별 (<span id="cntCurated">0</span>)</button>
       <button class="tab" data-tab="wishlist">📌 보고싶어요 (<span id="cntWish">0</span>)</button>
+      <button class="tab" data-tab="saved">♥ 저장됨 (<span id="cntSaved">0</span>)</button>
+      <button class="tab" data-tab="hold">⏸ 보류 (<span id="cntHold">0</span>)</button>
       <button class="tab" data-tab="watched">✅ 본 것 (<span id="cntWatched">0</span>)</button>
       <button class="tab" data-tab="passed">🚫 패스 (<span id="cntPassed">0</span>)</button>
     </div>
@@ -978,10 +980,10 @@ function calcCompositeScore(it, prof) {
 }
 
 
-let swipeHoldIds = new Set();
 let swipeHistory = [];
 
 function isSaved(id) { return localStorage.getItem('saved_' + id) === '1'; }
+function isHold(id) { return localStorage.getItem('hold_' + id) === '1'; }
 
 function swipeAction(id, action) {
   swipeHistory.push({
@@ -989,19 +991,23 @@ function swipeAction(id, action) {
     action,
     prevPass: localStorage.getItem('passed_' + id),
     prevSaved: localStorage.getItem('saved_' + id),
-    wasHold: swipeHoldIds.has(id)
+    prevHold: localStorage.getItem('hold_' + id)
   });
   if (action === 'nope') {
     localStorage.setItem('passed_' + id, '1');
     localStorage.removeItem('saved_' + id);
+    localStorage.removeItem('hold_' + id);
     showToast('✕ 싫음 (패스)', 1100);
   } else if (action === 'like') {
     localStorage.setItem('saved_' + id, '1');
     localStorage.removeItem('passed_' + id);
+    localStorage.removeItem('hold_' + id);
     showToast('♥ 저장됨', 1100);
   } else if (action === 'hold') {
-    swipeHoldIds.add(id);
-    showToast('⏸ 보류', 1100);
+    localStorage.setItem('hold_' + id, '1');
+    localStorage.removeItem('passed_' + id);
+    localStorage.removeItem('saved_' + id);
+    showToast('⏸ 보류됨', 1100);
   }
   render();
 }
@@ -1013,7 +1019,8 @@ function swipeUndo() {
   else localStorage.setItem('passed_' + last.id, last.prevPass);
   if (last.prevSaved === null) localStorage.removeItem('saved_' + last.id);
   else localStorage.setItem('saved_' + last.id, last.prevSaved);
-  if (!last.wasHold) swipeHoldIds.delete(last.id);
+  if (last.prevHold === null) localStorage.removeItem('hold_' + last.id);
+  else localStorage.setItem('hold_' + last.id, last.prevHold);
   render();
 }
 
@@ -1126,6 +1133,8 @@ function render() {
   const allActivePool = ALL_ITEMS.filter(x => !isPassed(x.id));
   const curatedPool = DATA.curated.filter(x => !isWatched(x.id) && !isPassed(x.id));
   const wishPool = DATA.wishlist.filter(x => !isWatched(x.id) && !isPassed(x.id));
+  const savedPool = ALL_ITEMS.filter(x => isSaved(x.id) && !isPassed(x.id));
+  const holdPool = ALL_ITEMS.filter(x => isHold(x.id) && !isPassed(x.id));
   const watchedPool = ALL_ITEMS.filter(x => isWatched(x.id) && !isPassed(x.id));
   const passedPool = ALL_ITEMS.filter(x => isPassed(x.id));
   document.getElementById('cntAll').textContent = allActivePool.length;
@@ -1133,6 +1142,8 @@ function render() {
 
   document.getElementById('cntCurated').textContent = curatedPool.length;
   document.getElementById('cntWish').textContent = wishPool.length;
+  document.getElementById('cntSaved').textContent = savedPool.length;
+  document.getElementById('cntHold').textContent = holdPool.length;
   document.getElementById('cntWatched').textContent = watchedPool.length;
   const pendingCnt = ALL_ITEMS.filter(x => {
     const r = getRating(x.id);
@@ -1144,6 +1155,8 @@ function render() {
   let pool = currentTab === 'all' ? allActivePool
            : currentTab === 'curated' ? curatedPool
            : currentTab === 'wishlist' ? wishPool
+           : currentTab === 'saved' ? savedPool
+           : currentTab === 'hold' ? holdPool
            : currentTab === 'watched' ? watchedPool
            : passedPool;
 
@@ -1163,10 +1176,10 @@ function render() {
   }
 
   if (viewMode === 'swipe') {
-    const queue = list.filter(x => !isSaved(x.id) && !isPassed(x.id) && !swipeHoldIds.has(x.id));
+    const queue = list.filter(x => !isSaved(x.id) && !isPassed(x.id) && !isHold(x.id));
     grid.className = '';
     if (!queue.length) {
-      grid.innerHTML = `<div class="empty">남은 카드가 없어! (보류 ${swipeHoldIds.size}편)<br><br><button class="view-btn" onclick="swipeHoldIds.clear(); render()">보류한 작품 다시 보기</button></div>`;
+      grid.innerHTML = `<div class="empty">남은 카드가 없어! (보류 ${ALL_ITEMS.filter(x=>isHold(x.id)).length}편)<br><br><button class="view-btn" onclick="ALL_ITEMS.forEach(x=>localStorage.removeItem('hold_'+x.id)); render()">보류한 작품 다시 보기</button></div>`;
       return;
     }
     const cur = queue[0];
@@ -1175,7 +1188,7 @@ function render() {
     const predTxt = typeof cur.watcha_pred === 'number' ? `왓피 예상 ★${cur.watcha_pred.toFixed(1)} · ` : '';
     grid.innerHTML = `
       <div class="swipe-wrap">
-        <div style="font-size:12px;color:rgba(255,255,255,0.55);margin-bottom:10px">남은 카드 ${queue.length}편 · 저장 ${ALL_ITEMS.filter(x=>isSaved(x.id)).length}편 · 보류 ${swipeHoldIds.size}편</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.55);margin-bottom:10px">남은 카드 ${queue.length}편 · 저장 ${ALL_ITEMS.filter(x=>isSaved(x.id)).length}편 · 보류 ${ALL_ITEMS.filter(x=>isHold(x.id)).length}편</div>
         <div class="swipe-stage">
           ${nxt ? `<div class="swipe-card" style="transform:scale(0.95) translateY(10px);opacity:0.55;pointer-events:none">
             ${nxt.poster ? `<img class="sw-bg" src="${nxt.poster}">` : ''}
