@@ -819,7 +819,22 @@ function togglePass(id) {
 function toggleWatched(id) {
   if (isWatched(id)) localStorage.removeItem('watched_' + id);
   else localStorage.setItem('watched_' + id, '1');
-  
+  render();
+}
+
+function showToast(msg, ms) {
+  let t = document.getElementById('toastPop');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toastPop';
+    t.style.cssText = 'position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(28,28,30,0.94);color:#fff;padding:10px 16px;border-radius:999px;font-size:12px;font-weight:700;z-index:9999;border:1px solid rgba(255,255,255,0.16);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,0.5);pointer-events:none;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, ms || 2000);
+}
 
 function getRating(id) {
   return localStorage.getItem('rate_' + id) || '';
@@ -838,10 +853,6 @@ function setRating(id, val) {
     showToast('★ ' + val + ' 저장됨 · 곧 왓챠피디아 자동 반영', 2000);
   }
   render();
-}
-  
-
-render();
 }
 
 function rateOptions(cur) {
