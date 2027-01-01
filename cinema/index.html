@@ -233,6 +233,9 @@
   .meta { font-size: 12px; color: var(--muted); }
   .meta strong { color: var(--ink); font-weight: 600; }
   .note { font-size: 12.5px; color: var(--ink); background: var(--surface-2); padding: 7px 9px; border-radius: 8px; }
+  .anko-why { font-size: 12.5px; line-height: 1.45; color: var(--ink); background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 7px 9px; border-radius: 8px; margin-top: 7px; }
+  .anko-why b { color: var(--accent); font-weight: 700; }
+  .p-why { font-size: 11.5px; line-height: 1.4; color: var(--accent); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .card-actions { display: flex; gap: 8px; margin-top: auto; }
   .btn-go { flex: 1; text-align: center; text-decoration: none; padding: 9px 12px; border-radius: 9px; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 600; }
   .btn-watch { border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 9px 12px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
@@ -964,6 +967,7 @@
   <div class="controls">
     <div class="tabs"><span class="tab-glider" id="tabGlider" aria-hidden="true"></span>
       <button class="tab active" data-tab="all">🌐 전체 (<span id="cntAll">0</span>)</button>
+      <button class="tab" data-tab="picks">🎬 안코의 픽 (<span id="cntPicks">0</span>)</button>
       <button class="tab" data-tab="star">⭐ 최우선 (<span id="cntStar">0</span>)</button>
       <button class="tab" data-tab="curated">🔥 맞춤 선별 (<span id="cntCurated">0</span>)</button>
       <button class="tab" data-tab="wishlist">📌 보고싶어요 (<span id="cntWish">0</span>)</button>
@@ -1054,6 +1058,25 @@ const CURATED_SET = new Set(); const WISH_SET = new Set();
 for (const it of DATA.curated) CURATED_SET.add(it.id);
 for (const it of DATA.wishlist) WISH_SET.add(it.id);
 ALL_ITEMS.forEach((it, i) => { ITEM_BY_ID.set(it.id, it); ADDED_SEQ[it.id] = i + 1; });
+
+/* ------------------------------ 안코의 픽 ------------------------------ */
+const ANKO_PICKS = [
+  {id:'n2612_you_can_see_everything', why:'실리콘밸리 거짓말을 카메라로 붙잡아 두는 방식이 무섭도록 재밌어. 다큐인데 스릴러처럼 읽혀.'},
+  {id:'n2612_club_kid', why:'데뷔작이라고 믿기 힘든 완성도. 웃기다가 갑자기 아파.'},
+  {id:'n2612_all_of_a_sudden', why:'하마구치는 사람이 서로를 돌보는 장면을 이렇게 찍어. 조용한데 오래 남아.'},
+  {id:'n2612_la_bola_negra', why:'시대 세 개를 희곡 하나로 꿰는 구성. 화면 색이 먼저 눈에 들어와.'},
+  {id:'n2612_coward', why:'《클로즈》 감독이라면 봐야 해. 참호 속 무대 쇼라는 설정 자체가 좋아.'},
+  {id:'n2612_rose', why:'흑백 화면에 성별을 숨긴 인물. 설명보다 화면으로 밀어붙이는 영화.'},
+  {id:'70_net_movie_9459_380834', why:'PTA가 재단사 이야기로 만든 밀실극. 대사가 칼이고 마지막 10분이 남아.'},
+  {id:'et_movie_13206_406695742', why:'솔라리스는 SF가 아니라 사람을 견디는 이야기야. 늦은 밤에 혼자 보길 권해.'},
+  {id:'et_movie_16965_405540552', why:'이키루의 그 그네 장면 하나로 영화 전체가 설명돼.'},
+  {id:'i70_net_movie_4358_13246', why:'하라키리는 절제의 교과서. 두 시간 반이 안 길어.'},
+  {id:'i70_net_movie_4220_13108', why:'방 하나에서 벌어지는 대사 싸움의 원형. 소킨 좋아하면 여기서 시작해.'},
+  {id:'et_movie_29541_406651629', why:'토킹헤즈가 무대에서 뭘 하는지 보여주는 최고의 기록.'},
+  {id:'0_net_movie_13305_401031', why:'키에슬로프스키가 사랑을 관찰로만 그려. 짧고 담백해.'},
+  {id:'net_world_2197_406625763', why:'소킨 대사 리듬의 정본. 시즌 1부터 천천히.'}
+];
+const ANKO_PICK_MAP = new Map(ANKO_PICKS.map(function (p, i) { return [p.id, { why: p.why, ord: i }]; }));
 
 function numYear(item) { const m = String(item.year || '').match(/\d{4}/); return m ? parseInt(m[0], 10) : 0; }
 function numRating(item) { const v = parseFloat(item.rating || '0'); return isNaN(v) ? 0 : v; }
@@ -1192,6 +1215,7 @@ function computeScores() {
 
 function sortList(list, scoreMap) {
   const arr = list.slice();
+  if (currentTab === 'picks') { arr.sort((a, b) => ANKO_PICK_MAP.get(a.id).ord - ANKO_PICK_MAP.get(b.id).ord); return arr; }
   if (sortBy === 'watcha_pred') arr.sort((a, b) => b._pred - a._pred || (b.score || 0) - (a.score || 0) || b._rat - a._rat);
   else if (sortBy === 'score') arr.sort((a, b) => (b.score || 0) - (a.score || 0));
   else if (sortBy === 'combined') arr.sort((a, b) => scoreMap.get(b.id) - scoreMap.get(a.id));
@@ -1233,6 +1257,7 @@ const detailModal = document.getElementById('detailModal');
 const modalSheet = document.getElementById('modalSheet');
 const el = {
   cntAll: document.getElementById('cntAll'), cntPassed: document.getElementById('cntPassed'),
+  cntPicks: document.getElementById('cntPicks'),
   cntCurated: document.getElementById('cntCurated'), cntWish: document.getElementById('cntWish'),
   cntSaved: document.getElementById('cntSaved'), cntStar: document.getElementById('cntStar'),
   cntHold: document.getElementById('cntHold'), cntWatched: document.getElementById('cntWatched'),
@@ -1348,6 +1373,7 @@ function posterCardHTML(item, delay) {
       (typeof item.watcha_pred === 'number' ? `<span class="p-pred">★${item.watcha_pred.toFixed(1)} · ${sc}점</span>` : `<span class="p-pred">${sc}점</span>`) +
     `</div>` +
     `<div class="p-title" data-act="open" data-id="${id}" style="cursor:pointer">${safeTitle}</div>` +
+    (ANKO_PICK_MAP.has(id) ? `<div class="p-why">${esc(ANKO_PICK_MAP.get(id).why)}</div>` : '') +
     `<div class="p-foot">` +
       `<span class="p-year">${esc(item.year || (item.kind === 'series' ? 'SERIES' : 'FILM'))}</span>` +
       `<div style="display:flex;gap:3px"><button class="p-chk${watched ? ' done' : ''}" data-act="watched" data-id="${id}">${watched ? '✓' : '봤음'}</button><button class="p-pass${passed ? ' done' : ''}" data-act="pass" data-id="${id}">${passed ? '복구' : '✕'}</button></div>` +
@@ -1411,6 +1437,7 @@ function detailCardHTML(item, delay) {
         (metaLines.length ? `<div class="meta">${metaLines.join(' · ')}</div>` : '') +
       `</div>` +
     `</div>` +
+    (ANKO_PICK_MAP.has(id) ? `<div class="anko-why"><b>안코의 픽</b> · ${esc(ANKO_PICK_MAP.get(id).why)}</div>` : '') +
     (item.note ? `<div class="note">${esc(item.note)}</div>` : '') +
     `<div class="card-actions">` +
       `<select class="rate-sel${rating ? ' rated' : ''}" data-rate="${id}">${rateOptions(rating)}</select>` +
@@ -1471,7 +1498,7 @@ function renderTags(pool) {
 
 /* ------------------------------ 풀 계산 ------------------------------ */
 function computeState() {
-  const allActivePool = [], curatedPool = [], wishPool = [], savedPool = [], starPool = [], holdPool = [], watchedPool = [], passedPool = [];
+  const allActivePool = [], curatedPool = [], wishPool = [], savedPool = [], starPool = [], holdPool = [], watchedPool = [], passedPool = [], picksPool = [];
   let pendingCnt = 0;
   for (const x of ALL_ITEMS) {
     const id = x.id;
@@ -1486,8 +1513,9 @@ function computeState() {
     if (localStorage.getItem('saved_' + id) === '1') savedPool.push(x);
     if (localStorage.getItem('star_' + id) === '1') starPool.push(x);
     if (localStorage.getItem('hold_' + id) === '1') holdPool.push(x);
+    if (ANKO_PICK_MAP.has(id)) picksPool.push(x);
   }
-  return { allActivePool, curatedPool, wishPool, savedPool, starPool, holdPool, watchedPool, passedPool, pendingCnt };
+  return { allActivePool, curatedPool, wishPool, savedPool, starPool, holdPool, watchedPool, passedPool, picksPool, pendingCnt };
 }
 
 /* ------------------------------ 스와이프 ------------------------------ */
@@ -1696,6 +1724,7 @@ function render(opts) {
 
   const st = computeState();
   el.cntAll.textContent = st.allActivePool.length;
+  if (el.cntPicks) el.cntPicks.textContent = st.picksPool.length;
   el.cntPassed.textContent = st.passedPool.length;
   el.cntCurated.textContent = st.curatedPool.length;
   el.cntWish.textContent = st.wishPool.length;
@@ -1707,6 +1736,7 @@ function render(opts) {
   el.syncBar.classList.toggle('show', st.pendingCnt > 0);
 
   const pool = currentTab === 'all' ? st.allActivePool
+    : currentTab === 'picks' ? st.picksPool
     : currentTab === 'curated' ? st.curatedPool
     : currentTab === 'wishlist' ? st.wishPool
     : currentTab === 'star' ? st.starPool
